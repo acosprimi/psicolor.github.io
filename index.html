@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Juego de Patrones</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: "Poppins", sans-serif;
+      background: #f5f3ff;
+      color: #222;
+    }
+    .panel {
+      display: none;
+    }
+    .active {
+      display: block;
+    }
+    .cell {
+      width: 60px;
+      height: 60px;
+      border-radius: 10px;
+      border: 2px solid #333;
+      transition: transform 0.2s;
+    }
+    .cell:hover {
+      transform: scale(1.05);
+    }
+    .btn-color {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      border: 2px solid #333;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+    .btn-color:hover {
+      transform: scale(1.1);
+    }
+    .message {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: white;
+      border: 3px solid #333;
+      padding: 20px 30px;
+      border-radius: 15px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+      display: none;
+      z-index: 20;
+      text-align: center;
+      font-size: 1.2rem;
+      animation: popup 0.4s ease;
+    }
+    @keyframes popup {
+      from {transform: translate(-50%, -50%) scale(0);}
+      to {transform: translate(-50%, -50%) scale(1);}
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center p-6">
+
+  <!-- Menú principal -->
+  <div id="menu" class="active text-center space-y-4">
+    <h1 class="text-3xl font-bold mb-6">Menú Principal</h1>
+    <button onclick="showPanel('patron')" class="px-6 py-3 bg-indigo-500 text-white rounded-xl shadow hover:bg-indigo-600 transition">Creación de patrón</button>
+    <button onclick="showPanel('juego')" class="px-6 py-3 bg-pink-500 text-white rounded-xl shadow hover:bg-pink-600 transition">Juego y creación de patrón</button>
+  </div>
+
+  <!-- Panel Creación de patrón -->
+  <div id="patron" class="panel text-center space-y-4">
+    <h2 class="text-2xl font-semibold">Creación de patrón</h2>
+    <div>
+      <label for="filas1">Filas: </label>
+      <select id="filas1" class="border px-2 py-1 rounded">
+        <option>1</option><option>2</option><option>3</option><option selected>4</option>
+      </select>
+    </div>
+    <button onclick="generarPatronAleatorio('grid1')" class="px-4 py-2 bg-green-500 text-white rounded-lg">Generar patrón</button>
+    <div id="grid1" class="flex flex-col items-center gap-1 mt-4"></div>
+    <button onclick="showPanel('menu')" class="mt-6 px-4 py-2 bg-gray-400 text-white rounded-lg">Regresar</button>
+  </div>
+
+  <!-- Panel Juego -->
+  <div id="juego" class="panel text-center space-y-4">
+    <h2 class="text-2xl font-semibold">Juego y creación de patrón</h2>
+
+    <div>
+      <label for="filas2">Filas: </label>
+      <select id="filas2" class="border px-2 py-1 rounded">
+        <option>1</option><option>2</option><option>3</option><option selected>4</option>
+      </select>
+      <label for="tiempo" class="ml-3">Segundos de visualización: </label>
+      <select id="tiempo" class="border px-2 py-1 rounded">
+        <option>3</option><option>6</option><option>10</option><option selected>15</option>
+      </select>
+    </div>
+
+    <div id="vidas" class="text-lg font-medium text-red-500">❤️❤️❤️</div>
+
+    <button onclick="iniciarJuego()" class="px-4 py-2 bg-green-500 text-white rounded-lg">Iniciar juego</button>
+
+    <div id="colorButtons" class="flex justify-center flex-wrap gap-2 mt-4"></div>
+    <div id="gridJuego" class="flex flex-col items-center gap-1 mt-4"></div>
+
+    <button onclick="verificarPatron()" id="btnVerificar" class="px-4 py-2 bg-blue-500 text-white rounded-lg mt-3 hidden">Verificar patrón</button>
+
+    <button onclick="showPanel('menu')" class="mt-6 px-4 py-2 bg-gray-400 text-white rounded-lg">Regresar</button>
+  </div>
+
+  <div id="message" class="message"></div>
+
+  <script>
+    const colores = ["#FFD93D", "#0096FF", "#FF4DA6", "#3CCF4E", "#FF7F11", "#FFC288"];
+    let colorSeleccionado = null;
+    let patronCorrecto = [];
+    let vidasRestantes = 3;
+
+    function showPanel(id) {
+      document.querySelectorAll(".panel, #menu").forEach(el => el.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+      document.getElementById("message").style.display = "none";
+      if(id === "juego") resetJuego();
+    }
+
+    function generarPatronAleatorio(gridId) {
+      const filas = parseInt(document.getElementById(gridId === "grid1" ? "filas1" : "filas2").value);
+      const grid = document.getElementById(gridId);
+      grid.innerHTML = "";
+      let patron = [];
+      // Usa máximo 4 colores distintos aleatorios
+      const coloresSeleccionados = colores.sort(() => 0.5 - Math.random()).slice(0, 4);
+      for (let i = 0; i < filas; i++) {
+        const row = document.createElement("div");
+        row.className = "flex gap-1";
+        let fila = [];
+        for (let j = 0; j < 4; j++) {
+          const cell = document.createElement("div");
+          const color = coloresSeleccionados[Math.floor(Math.random() * coloresSeleccionados.length)];
+          cell.style.background = color;
+          cell.className = "cell";
+          fila.push(color);
+          row.appendChild(cell);
+        }
+        patron.push(fila);
+        grid.appendChild(row);
+      }
+      return patron;
+    }
+
+    function iniciarJuego() {
+      vidasRestantes = 3;
+      actualizarVidas();
+      const filas = parseInt(document.getElementById("filas2").value);
+      const tiempo = parseInt(document.getElementById("tiempo").value);
+      patronCorrecto = generarPatronAleatorio("gridJuego");
+      const grid = document.getElementById("gridJuego");
+      const btnVerificar = document.getElementById("btnVerificar");
+      btnVerificar.classList.add("hidden");
+
+      // Mostrar patrón por segundos
+      setTimeout(() => {
+        grid.innerHTML = "";
+        crearCuadriculaJuego(filas);
+        mostrarColores();
+        btnVerificar.classList.remove("hidden");
+      }, tiempo * 1000);
+    }
+
+    function crearCuadriculaJuego(filas) {
+      const grid = document.getElementById("gridJuego");
+      grid.innerHTML = "";
+      for (let i = 0; i < filas; i++) {
+        const row = document.createElement("div");
+        row.className = "flex gap-1";
+        for (let j = 0; j < 4; j++) {
+          const cell = document.createElement("div");
+          cell.className = "cell bg-white";
+          cell.dataset.row = i;
+          cell.dataset.col = j;
+          cell.onclick = () => pintarCelda(cell);
+          row.appendChild(cell);
+        }
+        grid.appendChild(row);
+      }
+    }
+
+    function mostrarColores() {
+      const cont = document.getElementById("colorButtons");
+      cont.innerHTML = "";
+      colores.forEach(c => {
+        const btn = document.createElement("div");
+        btn.className = "btn-color";
+        btn.style.background = c;
+        btn.onclick = () => colorSeleccionado = c;
+        cont.appendChild(btn);
+      });
+    }
+
+    function pintarCelda(cell) {
+      if (!colorSeleccionado) return;
+      cell.style.background = colorSeleccionado;
+    }
+
+    function verificarPatron() {
+      const filas = document.querySelectorAll("#gridJuego > div");
+      let correcto = true;
+      for (let i = 0; i < filas.length; i++) {
+        const celdas = filas[i].children;
+        for (let j = 0; j < celdas.length; j++) {
+          const bg = celdas[j].style.background;
+          if (bg !== patronCorrecto[i][j]) {
+            correcto = false;
+            celdas[j].style.borderColor = "red";
+          } else {
+            celdas[j].style.borderColor = "#333";
+          }
+        }
+      }
+      if (correcto) {
+        mostrarMensaje("¡Ganaste!", "#4CAF50");
+      } else {
+        vidasRestantes--;
+        actualizarVidas();
+        if (vidasRestantes === 0) {
+          mostrarPatronCorrecto();
+          mostrarMensaje("Perdiste todas las vidas", "#E11D48");
+        } else {
+          mostrarMensaje("Algunos cuadros están mal, intenta de nuevo", "#FBBF24");
+        }
+      }
+    }
+
+    function actualizarVidas() {
+      const cont = document.getElementById("vidas");
+      cont.textContent = "❤️".repeat(vidasRestantes);
+    }
+
+    function mostrarPatronCorrecto() {
+      const grid = document.getElementById("gridJuego");
+      grid.innerHTML = "";
+      patronCorrecto.forEach(fila => {
+        const row = document.createElement("div");
+        row.className = "flex gap-1";
+        fila.forEach(color => {
+          const cell = document.createElement("div");
+          cell.className = "cell";
+          cell.style.background = color;
+          row.appendChild(cell);
+        });
+        grid.appendChild(row);
+      });
+    }
+
+    function mostrarMensaje(texto, color) {
+      const msg = document.getElementById("message");
+      msg.style.display = "block";
+      msg.style.borderColor = color;
+      msg.innerHTML = `<p style="color:${color}; font-weight:600;">${texto}</p>`;
+      setTimeout(() => {
+        msg.style.display = "none";
+      }, 1800);
+    }
+
+    function resetJuego() {
+      document.getElementById("gridJuego").innerHTML = "";
+      document.getElementById("colorButtons").innerHTML = "";
+      document.getElementById("btnVerificar").classList.add("hidden");
+      document.getElementById("vidas").textContent = "❤️❤️❤️";
+    }
+  </script>
+</body>
+</html>
